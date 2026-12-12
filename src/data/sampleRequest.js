@@ -1,0 +1,1 @@
+export const sampleRequest = `Hey! We’re opening a small coffee shop in Brooklyn next month and need a website. Something modern and warm, not too corporate. It should show our menu and location, and people should be able to order ahead for pickup. We have a logo and photos coming soon. Ideally launch before the 15th. Our budget is around $4k. Let me know what you need from me!`
