@@ -10,11 +10,17 @@ export default function Hero({ request, setRequest, onAnalyze, loading, error, r
   useEffect(() => {
     const resize = () => {
       if (!area.current) return
+      const hero = area.current.closest('.hero')
+      const composer = area.current.closest('.composer')
       area.current.style.height = 'auto'
-      const isMobile = window.innerWidth < 680
-      const target = window.innerHeight * (isMobile ? .36 : .65)
-      const max = window.innerHeight * (isMobile ? .42 : .65)
-      area.current.style.height = `${Math.min(max, Math.max(target, area.current.scrollHeight))}px`
+      const navHeight = document.querySelector('.nav-wrap')?.offsetHeight || 62
+      const heroStyles = window.getComputedStyle(hero)
+      const verticalPadding = parseFloat(heroStyles.paddingTop) + parseFloat(heroStyles.paddingBottom)
+      const composerChrome = composer.offsetHeight - area.current.offsetHeight
+      const available = Math.max(160, window.innerHeight - navHeight - verticalPadding - composerChrome - 12)
+      const target = Math.min(window.innerHeight * (window.innerWidth < 680 ? .32 : .42), available)
+      area.current.style.maxHeight = `${available}px`
+      area.current.style.height = `${Math.min(available, Math.max(target, area.current.scrollHeight))}px`
     }
     resize()
     window.addEventListener('resize', resize)

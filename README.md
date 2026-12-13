@@ -107,6 +107,18 @@ Content-Type: application/json
 
 The backend returns the validated response model in `backend/app/schemas/response.py`. It includes the original request, confirmed/unclear/missing requirements, clarification questions, an editable brief, and checklist items. Backend errors use a consistent `error` object, which the frontend displays as a readable message.
 
+## Deploying the frontend and backend to Vercel
+
+The frontend and FastAPI backend are separate Vercel projects connected to this repository:
+
+1. The frontend project uses the repository root and builds the Vite app.
+2. The backend project uses `backend/` as its Root Directory and detects the FastAPI app.
+3. Set `GEMINI_API_KEY` in the **backend project's** Vercel Environment Variables for Production (and Preview if required). A key configured on the frontend project is not shared with the backend project.
+4. Set `FRONTEND_ORIGINS` in the backend project to the deployed frontend origin(s), comma-separated.
+5. Set `VITE_API_BASE_URL` in the frontend project's Vercel Environment Variables to the backend project's HTTPS origin, then redeploy the frontend.
+
+Vercel environment variables are injected into the running build or function; Vercel does not need to find a local `.env` file. Keep `.env` for local development only. The browser-side `VITE_API_BASE_URL` is public configuration; never prefix a Gemini key with `VITE_`.
+
 ## Current boundaries
 
 - Gemini analysis runs through the backend; the browser does not receive the API key.

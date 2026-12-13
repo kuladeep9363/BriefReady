@@ -20,6 +20,10 @@ Set `GEMINI_API_KEY` in `.env`, then start the server:
 
 The API documentation is at <http://127.0.0.1:8000/docs>. The frontend origin defaults to `http://localhost:5173` and `http://127.0.0.1:5173`; configure `FRONTEND_ORIGINS` in `.env` if needed.
 
+## Deploy to Vercel
+
+Create a Vercel project connected to the BriefReady GitHub repository and set its **Root Directory** to `backend`. Vercel will detect the FastAPI application and install dependencies from `requirements.txt` in that directory. Add `GEMINI_API_KEY` and `FRONTEND_ORIGINS` to this backend project's Vercel Environment Variables; `.env` is only for local development. The separate frontend Vercel project must set `VITE_API_BASE_URL` to this backend deployment's HTTPS origin.
+
 ## API
 
 `POST /api/analyze`
