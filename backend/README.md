@@ -22,7 +22,7 @@ The API documentation is at <http://127.0.0.1:8000/docs>. The frontend origin de
 
 ## Deploy to Vercel
 
-Create a Vercel project connected to the BriefReady GitHub repository and set its **Root Directory** to `backend`. Vercel will detect the FastAPI application and install dependencies from `requirements.txt` in that directory. Add `GEMINI_API_KEY` and `FRONTEND_ORIGINS` to this backend project's Vercel Environment Variables; `.env` is only for local development. The separate frontend Vercel project must set `VITE_API_BASE_URL` to this backend deployment's HTTPS origin.
+The `briefready-api` Vercel project is connected to the BriefReady GitHub repository with its **Root Directory** set to `backend`. Vercel detects the FastAPI application and installs dependencies from `requirements.txt` in that directory. Add `GEMINI_API_KEY` to this backend project's Vercel Environment Variables; `FRONTEND_ORIGINS` is configured for the deployed frontend domains. `.env` is only for local development. The separate frontend Vercel project must set `VITE_API_BASE_URL` to this backend deployment's HTTPS origin.
 
 ## API
 

@@ -109,7 +109,7 @@ The backend returns the validated response model in `backend/app/schemas/respons
 
 ## Deploying the frontend and backend to Vercel
 
-The frontend and FastAPI backend are separate Vercel projects connected to this repository:
+The frontend and FastAPI backend are separate Vercel projects connected to this repository. The existing frontend project is `brief-ready`; the backend project is `briefready-api` with `backend/` as its Root Directory:
 
 1. The frontend project uses the repository root and builds the Vite app.
 2. The backend project uses `backend/` as its Root Directory and detects the FastAPI app.
