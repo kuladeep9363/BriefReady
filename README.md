@@ -1,127 +1,193 @@
 # BriefReady
 
-BriefReady turns client project requests into a source-grounded requirements analysis. It separates confirmed details, unclear wording, and missing decisions, then presents clarification questions and an editable project brief. The browser sends the request to the FastAPI backend, which calls Gemini and validates the structured response before returning it.
+**Turn client requests into clear, reviewable project briefs.**
 
-## Project map
+BriefReady turns a client request into a structured requirements analysis. It shows confirmed, unclear, and missing requirements, clarification questions, an editable brief, and a checklist. Signed-in users can revisit analyses in My Projects. Each successful analysis is saved automatically.
 
-```text
-BriefReady/
-├── src/                         React + Vite frontend
-│   ├── App.jsx                  App state, API call flow, errors, result scrolling
-│   ├── main.jsx                 React entry point
-│   ├── styles.css               Responsive visual system and component styles
-│   ├── services/
-│   │   └── analysisApi.js       POST client requests to the backend
-│   ├── data/
-│   │   └── sampleRequest.js     Text for the “Load sample” action
-│   └── components/
-│       ├── Hero.jsx             Request composer, sample action, loading state
-│       ├── Results.jsx          Results page and its analysis sections
-│       ├── Ui.jsx               Shared navigation, cards, loader, and footer
-│       └── ui/button.jsx        Reusable animated button
-├── backend/
-│   ├── app/main.py              FastAPI setup, CORS, and error responses
-│   ├── app/config.py            Environment-backed settings
-│   ├── app/routes/analyze.py    POST /api/analyze endpoint
-│   ├── app/schemas/             Request, response, and error models
-│   ├── app/services/
-│   │   ├── analyzer.py          Prompt orchestration and analysis workflow
-│   │   ├── llm_service.py       Gemini communication
-│   │   └── formatter.py         Parse and validate the model response
-│   ├── app/prompts/             Analysis instructions and output schema
-│   ├── app/utils/logger.py      Shared application logging
-│   ├── requirements.txt         Python dependencies
-│   └── .env.example             Safe configuration template
-├── index.html                   Vite HTML shell (React UI lives in src/)
-├── package.json                 Frontend scripts and dependencies
-└── vite.config.js               Vite configuration
-```
+[Local setup](#run-locally) · [Project structure](#project-layout) · [Deployment](#build-and-deploy)
 
-### Where to make common changes
+## How it works
 
-- Hero copy, input placeholder, sample button: `src/components/Hero.jsx`
-- Results labels and explanatory text: `src/components/Results.jsx`
-- Shared UI, requirement cards, checklist, loading copy: `src/components/Ui.jsx`
-- Colors, spacing, responsive behavior: `src/styles.css`
-- Sample request text: `src/data/sampleRequest.js`
-- Backend URL or request handling: `src/services/analysisApi.js`
-- API contract: `backend/app/schemas/`
-- Analysis prompt: `backend/app/prompts/analyze_prompt.py`
+The React app sends the request to the FastAPI backend. The backend assembles the prompt, calls Gemini, and validates the response. The frontend displays the result and saves a snapshot to Supabase for the signed-in user.
+
+PDF export, brief search, email question links, and the complexity estimate run in the browser. Edits made after the snapshot is saved remain in the current session.
+
+## Prerequisites
+
+- Git, Node.js 22 or newer, and npm
+- Python 3.11 or newer
+- A Gemini API key with access to the model named in `backend/app/services/llm_service.py`
+- An existing Supabase project with email/password sign-in, Google sign-in if used, and the `projects` table described below
 
 ## Run locally
 
-Start the backend and frontend in separate terminals. Use Node.js 18+ and Python 3.11+.
+Clone the repository and open its root folder.
 
-### 1. Configure and start the backend
+```bash
+git clone https://github.com/kuladeep9363/BriefReady.git
+cd BriefReady
+```
 
-In PowerShell:
+### 1. Configure the frontend
+
+Create `.env.local` in the repository root with your Supabase project values. The API URL can be omitted when running the backend on port 8000.
+
+```env
+VITE_SUPABASE_URL=https://your-project.supabase.co
+VITE_SUPABASE_ANON_KEY=your-supabase-publishable-key
+VITE_API_BASE_URL=http://127.0.0.1:8000
+```
+
+Install the frontend dependencies from the lockfile.
+
+```bash
+npm ci
+```
+
+### 2. Configure the backend
+
+Copy `backend/.env.example` to `backend/.env` and set `GEMINI_API_KEY` in that file. The backend reads its environment file from the `backend` directory.
+
+The default `FRONTEND_ORIGINS` value allows the local frontend on port 5173. If you use a different origin, set it to the matching URL. Multiple origins can be comma separated.
+
+### 3. Start both services
+
+Use two terminals. Run each command from the repository root unless the command changes directory.
+
+**Windows PowerShell**
+
+Backend terminal
 
 ```powershell
-cd C:\Users\write\BriefReady\backend
+cd backend
 python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
 Copy-Item .env.example .env
 ```
 
-Edit `backend/.env` and set `GEMINI_API_KEY` to your key. Keep the key in this backend-only environment file; do not put it in frontend code or a `VITE_` variable.
-
-Then start the API:
+Edit `backend/.env` as described above, then start the API in the same terminal.
 
 ```powershell
 .\.venv\Scripts\python.exe -m uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
 ```
 
-The API and interactive documentation are available at:
-
-- API: <http://127.0.0.1:8000>
-- API docs: <http://127.0.0.1:8000/docs>
-
-### 2. Start the frontend
-
-In a second PowerShell terminal:
+Frontend terminal, from the repository root
 
 ```powershell
-cd C:\Users\write\BriefReady
-npm install
-npm run dev
+npm run dev -- --host 127.0.0.1 --port 5173 --strictPort
 ```
 
-Open the Vite URL shown in the terminal, usually <http://localhost:5173>. The frontend uses `http://127.0.0.1:8000` by default. To use a different backend URL, create a root `.env.local` file containing:
+**macOS or Linux**
 
-```env
-VITE_API_BASE_URL=http://127.0.0.1:8000
+Backend terminal
+
+```bash
+cd backend
+python3 -m venv .venv
+./.venv/bin/python -m pip install -r requirements.txt
+cp .env.example .env
 ```
 
-## API flow
+Edit `backend/.env` as described above, then start the API.
 
-The frontend sends the exact textarea value as JSON:
-
-```http
-POST /api/analyze
-Content-Type: application/json
+```bash
+./.venv/bin/python -m uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
 ```
 
-```json
-{ "request": "The client's original project request" }
+Frontend terminal, from the repository root
+
+```bash
+npm run dev -- --host 127.0.0.1 --port 5173 --strictPort
 ```
 
-The backend returns the validated response model in `backend/app/schemas/response.py`. It includes the original request, confirmed/unclear/missing requirements, clarification questions, an editable brief, and checklist items. Backend errors use a consistent `error` object, which the frontend displays as a readable message.
+Open [BriefReady locally](http://127.0.0.1:5173) and use the workspace to analyze a request. The [API documentation](http://127.0.0.1:8000/docs) is available while the backend runs. Stop either server with Ctrl+C.
 
-## Deploying the frontend and backend to Vercel
+## Supabase project data
 
-The frontend and FastAPI backend are separate Vercel projects connected to this repository. The existing frontend project is `brief-ready`; the backend project is `briefready-api` with `backend/` as its Root Directory:
+The frontend uses the existing Supabase client for sign-in and project storage. The application expects a configured authentication provider and a `projects` table available to the signed-in user. The repository does not include a database migration.
 
-1. The frontend project uses the repository root and builds the Vite app.
-2. The backend project uses `backend/` as its Root Directory and detects the FastAPI app.
-3. Set `GEMINI_API_KEY` in the **backend project's** Vercel Environment Variables for Production (and Preview if required). A key configured on the frontend project is not shared with the backend project.
-4. Set `FRONTEND_ORIGINS` in the backend project to the deployed frontend origin(s), comma-separated.
-5. Set `VITE_API_BASE_URL` in the frontend project's Vercel Environment Variables to the backend project's HTTPS origin, then redeploy the frontend.
+The table uses these columns.
 
-Vercel environment variables are injected into the running build or function; Vercel does not need to find a local `.env` file. Keep `.env` for local development only. The browser-side `VITE_API_BASE_URL` is public configuration; never prefix a Gemini key with `VITE_`.
+| Column | Type | Purpose |
+| --- | --- | --- |
+| `id` | uuid | Primary key with a generated default |
+| `user_id` | uuid | Signed-in user’s ID, referencing `auth.users.id` |
+| `title` | text | Project title |
+| `original_request` | text | Original client request |
+| `confirmed_requirements` | jsonb | Confirmed requirement array |
+| `unclear_requirements` | jsonb | Unclear requirement array |
+| `missing_requirements` | jsonb | Missing requirement array |
+| `client_questions` | jsonb | Question array |
+| `checklist` | jsonb | Checklist array |
+| `generated_brief` | jsonb | Object containing a `text` field |
+| `created_at` | timestamp | Creation time with a default |
+| `updated_at` | timestamp | Update time with a default |
 
-## Current boundaries
+The frontend reads older string values in `generated_brief` as well. Project data is mapped in `src/utils/projectMapping.js` and stored through `src/services/projectService.js`.
 
-- Gemini analysis runs through the backend; the browser does not receive the API key.
-- There is no authentication, database, or request history.
-- Brief edits exist in the current page session only. Copy Brief and Export PDF are UI controls without export behavior yet.
-- The coffee shop sample only fills the request composer; its analysis is generated by the backend like any other request.
+Requirement entries use `title` and `evidence` for confirmed and unclear items, with `description` for confirmed items and `reason` for unclear and missing items. Questions are strings. Checklist entries contain `title` and `completed`.
+
+## Verify the app
+
+1. Open the landing page and enter the workspace.
+2. Sign in, then analyze a client request.
+3. Check that the results show a project saved message.
+4. Open My Projects and select the saved project.
+5. Try the brief editor, PDF export, and clarification email action.
+
+If the API cannot be reached, check that the backend is running on port 8000 and that the frontend API URL and backend frontend origins match the URLs in use. For project storage errors during development, the browser console includes the Supabase error code and message.
+
+## Project layout
+
+```text
+src/
+  main.jsx                     React entry point
+  App.jsx                      Application shell
+  routes/AppRoutes.jsx         Page routes
+  pages/                       Landing, login, signup, dashboard, projects
+  components/                  Shared UI, request composer, results
+  context/AuthContext.jsx      Existing session state
+  lib/supabase.js              Supabase client
+  services/analysisApi.js      Backend requests
+  services/projectService.js   Project storage
+  utils/                       Mapping, complexity estimate, PDF export
+  styles.css                   Shared workspace styles
+  landing.css                  Landing page styles
+backend/
+  app/main.py                  FastAPI entry point
+  app/config.py                Environment settings
+  app/routes/analyze.py        Analysis endpoint
+  app/schemas/                 Request and response models
+  app/prompts/                 Prompt sections and examples
+  app/services/                Analysis, Gemini calls, response formatting
+  app/utils/logger.py          Logging
+  requirements.txt             Python dependencies
+```
+
+The analysis endpoint is `POST /api/analyze` and accepts JSON with a `request` string. The response contract is in `backend/app/schemas/response.py`.
+
+### Where to make changes
+
+| Area | Start here |
+| --- | --- |
+| Landing page and workspace | `src/pages/` and `src/components/` |
+| Visual styles | `src/landing.css` and `src/styles.css` |
+| Analysis requests | `src/services/analysisApi.js` |
+| Saved projects | `src/services/projectService.js` and `src/utils/projectMapping.js` |
+| Prompt content | `backend/app/prompts/analyze_prompt.py` |
+| Response validation | `backend/app/services/formatter.py` and `backend/app/schemas/` |
+
+## Build and deploy
+
+Build the frontend locally with
+
+```bash
+npm run build
+```
+
+For Vercel, deploy two projects from the repository.
+
+- **Frontend** uses the repository root and the Vite build. Set `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, and `VITE_API_BASE_URL` in its environment. The API URL is the backend deployment’s HTTPS origin.
+- **Backend** uses `backend` as its root directory and the FastAPI framework. Set `GEMINI_API_KEY` and `FRONTEND_ORIGINS` in its environment. The origins should include the frontend deployment’s HTTPS origin.
+
+Redeploy the affected project after changing environment values. The root `vercel.json` routes frontend page URLs to the React app.
