@@ -17,6 +17,7 @@
   --canvas: #0e100f;
   --green: #65c879;
   --green-strong: #83d994;
+  --accent-button: linear-gradient(130deg, #8ddd9b, #61c579);
   --amber: #aaa994;
   --red: #b4a09c;
   --blue: #a2aaa4;
@@ -107,7 +108,7 @@ body,
 .analyze-button {
   border-color: #83d994;
   border-radius: 9px;
-  background: linear-gradient(130deg, #8ddd9b, #61c579);
+  background: var(--accent-button);
   box-shadow: 0 5px 20px rgb(101 200 121 / 16%), inset 0 1px rgb(255 255 255 / 45%);
   transition: transform .18s ease, box-shadow .2s ease, filter .2s ease;
 }

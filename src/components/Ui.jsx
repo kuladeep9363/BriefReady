@@ -1,5 +1,6 @@
 import React from 'react'
 import { motion } from 'framer-motion'
+import BrandMark from './BrandMark'
 import { useAuth } from "../context/AuthContext";
 import { Link, useNavigate } from "react-router-dom";
 
@@ -30,12 +31,7 @@ export function Navbar({ dark, onToggleTheme }) {
           className="brand" 
           aria-label="BriefReady home"
         >
-          <span className="brand-mark">
-            <span/>
-            <span/>
-            <span/>
-            <span/>
-          </span>
+          <BrandMark />
 
           <span>
             Brief<span className="brand-light">Ready</span>

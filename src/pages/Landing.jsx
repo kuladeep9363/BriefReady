@@ -1,5 +1,6 @@
 import React, { useState } from 'react'
 import { ArrowDown, ArrowRight, ArrowUpRight, Check, FileText, Layers3, ListChecks, MessageSquareText, Sparkles } from 'lucide-react'
+import BrandMark from '../components/BrandMark'
 import '../landing.css'
 
 const examples = [
@@ -25,10 +26,6 @@ const features = [
   { icon: Layers3, title: 'Separate facts from gaps', text: 'See what’s confirmed, what’s unclear, and what still needs an answer.' },
   { icon: ListChecks, title: 'Leave with a brief', text: 'Shape a structured, editable brief and a practical next-step checklist.' }
 ]
-
-function Mark() {
-  return <span className="brand-mark" aria-hidden="true"><span/><span/><span/></span>
-}
 
 function Example() {
   const [index, setIndex] = useState(0)
@@ -58,7 +55,7 @@ export default function Landing() {
   return <div className="landing">
     <header className="landing-header">
       <nav className="landing-nav" aria-label="Main navigation">
-        <a className="landing-brand" href="/"><Mark/>Brief<span>Ready</span></a>
+        <a className="landing-brand" href="/"><BrandMark/>Brief<span>Ready</span></a>
         <div className="landing-links"><a href="#features">Features</a><a href="#workflow">Workflow</a></div>
         <a className="landing-nav-action" href="/workspace">Open workspace <ArrowUpRight size={15}/></a>
       </nav>
@@ -89,7 +86,7 @@ export default function Landing() {
       </section>
       <section className="landing-container landing-cta-wrap"><div className="landing-cta"><div><div className="section-overline">03 / GET STARTED</div><h2>Make the next brief clearer.</h2><p>Bring your next client request into BriefReady.</p></div><a className="landing-primary" href="/workspace">Open workspace <ArrowRight size={17}/></a></div></section>
     </main>
-    <footer className="landing-footer landing-container"><a className="landing-brand" href="/"><Mark/>Brief<span>Ready</span></a><span>Clear briefs. Better conversations.</span><a href="#top" onClick={() => window.scrollTo({top: 0, behavior: 'smooth'})}>Back to top ↑</a></footer>
+    <footer className="landing-footer landing-container"><a className="landing-brand" href="/"><BrandMark/>Brief<span>Ready</span></a><span>Clear briefs. Better conversations.</span><a href="#top" onClick={() => window.scrollTo({top: 0, behavior: 'smooth'})}>Back to top ↑</a></footer>
   </div>
 }
 
