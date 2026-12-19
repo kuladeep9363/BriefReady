@@ -1,12 +1,136 @@
 import React from 'react'
 import { motion } from 'framer-motion'
+import { useAuth } from "../context/AuthContext";
+import { Link, useNavigate } from "react-router-dom";
 
 const reveal = { hidden: { opacity: 0, y: 20 }, show: { opacity: 1, y: 0, transition: { duration: .52, ease: [.22,1,.36,1] } } }
 export function Reveal({ children, className = '', delay = 0 }) { return <motion.section className={className} variants={reveal} initial="hidden" whileInView="show" viewport={{ once: true, amount: .12 }} transition={{ delay }}>{children}</motion.section> }
 import { ArrowUpRight, Check, CircleHelp, ClipboardCheck, FileText, MessageCircleQuestion, ShieldCheck, Sparkles } from 'lucide-react'
 
-export function Navbar({ dark, onToggleTheme }) {
+/*export function Navbar({ dark, onToggleTheme }) {
   return <header className="nav-wrap"><nav className="navbar"><a href="#top" className="brand" aria-label="BriefReady home"><span className="brand-mark"><span/><span/><span/><span/></span><span>Brief<span className="brand-light">Ready</span></span></a><div className="nav-center"><span className="nav-pulse"/> REQUIREMENTS WORKSPACE</div><div className="nav-right"><a href="https://github.com/kuladeep9363/BriefReady" target="_blank" rel="noreferrer" className="icon-button github-link" aria-label="GitHub placeholder"><svg viewBox="0 0 24 24" fill="currentColor" width="16" height="16"><path d="M12 .9a11.1 11.1 0 0 0-3.51 21.63c.55.1.76-.24.76-.54v-2.09c-3.1.67-3.76-1.31-3.76-1.31-.5-1.28-1.24-1.62-1.24-1.62-1.01-.69.08-.68.08-.68 1.12.08 1.7 1.15 1.7 1.15.99 1.69 2.59 1.2 3.22.91.1-.71.39-1.2.7-1.48-2.48-.28-5.08-1.24-5.08-5.53 0-1.22.44-2.22 1.15-3-.12-.29-.5-1.43.11-2.97 0 0 .94-.3 3.06 1.14a10.7 10.7 0 0 1 5.57 0c2.12-1.44 3.06-1.14 3.06-1.14.61 1.54.23 2.68.11 2.97.72.78 1.15 1.78 1.15 3 0 4.3-2.6 5.24-5.09 5.52.4.34.75 1.02.75 2.06v3.06c0 .3.2.65.77.54A11.1 11.1 0 0 0 12 .9Z"/></svg></a><button className="icon-button theme-button" onClick={onToggleTheme} aria-label="Toggle theme"><span>{dark ? '☼' : '◐'}</span></button><span className="avatar">B</span></div></nav></header>
+} */
+
+export function Navbar({ dark, onToggleTheme }) {
+
+  const { user, logout } = useAuth();
+  const navigate = useNavigate();
+
+  async function handleLogout() {
+    await logout();
+    navigate("/");
+  }
+
+  return (
+    <header className="nav-wrap">
+      <nav className="navbar">
+
+        <Link
+          to={user ? "/dashboard" : "/"}
+          className="brand" 
+          aria-label="BriefReady home"
+        >
+          <span className="brand-mark">
+            <span/>
+            <span/>
+            <span/>
+            <span/>
+          </span>
+
+          <span>
+            Brief<span className="brand-light">Ready</span>
+          </span>
+        </Link>
+
+
+        <div className="nav-center">
+          <span className="nav-pulse"/>
+          REQUIREMENTS WORKSPACE
+        </div>
+
+
+        <div className="nav-right">
+
+          <a
+            href="https://github.com/kuladeep9363/BriefReady"
+            target="_blank"
+            rel="noreferrer"
+            className="icon-button github-link"
+            aria-label="GitHub"
+          >
+            <svg 
+              viewBox="0 0 24 24" 
+              fill="currentColor" 
+              width="16" 
+              height="16"
+            >
+              <path d="M12 .9a11.1 11.1 0 0 0-3.51 21.63c.55.1.76-.24.76-.54v-2.09c-3.1.67-3.76-1.31-3.76-1.31-.5-1.28-1.24-1.62-1.24-1.62-1.01-.69.08-.68.08-.68 1.12.08 1.7 1.15 1.7 1.15.99 1.69 2.59 1.2 3.22.91.1-.71.39-1.2.7-1.48-2.48-.28-5.08-1.24-5.08-5.53 0-1.22.44-2.22 1.15-3-.12-.29-.5-1.43.11-2.97 0 0 .94-.3 3.06 1.14a10.7 10.7 0 0 1 5.57 0c2.12-1.44 3.06-1.14 3.06-1.14.61 1.54.23 2.68.11 2.97.72.78 1.15 1.78 1.15 3 0 4.3-2.6 5.24-5.09 5.52.4.34.75 1.02.75 2.06v3.06c0 .3.2.65.77.54A11.1 11.1 0 0 0 12 .9Z"/>
+            </svg>
+          </a>
+
+
+          <button 
+            className="icon-button theme-button"
+            onClick={onToggleTheme}
+            aria-label="Toggle theme"
+          >
+            <span>{dark ? "☼" : "◐"}</span>
+          </button>
+
+
+          {user ? (
+
+            <>
+              <button
+                className="nav-auth-button"
+                onClick={() => navigate("/dashboard")}
+              >
+                Dashboard
+              </button>
+
+              <Link className="nav-auth-button" to="/projects">My Projects</Link>
+
+
+              <span className="user-email">
+                {user.email}
+              </span>
+
+
+              <button
+                className="nav-auth-button logout"
+                onClick={handleLogout}
+              >
+                Logout
+              </button>
+            </>
+
+          ) : (
+
+            <>
+              <button
+                className="nav-auth-button"
+                onClick={() => navigate("/login")}
+              >
+                Login
+              </button>
+
+
+              <button
+                className="nav-auth-button primary"
+                onClick={() => navigate("/signup")}
+              >
+                Get Started
+              </button>
+            </>
+
+          )}
+
+
+        </div>
+
+      </nav>
+    </header>
+  );
 }
 
 export function SectionHeading({ eyebrow, title, detail, icon: Icon, tone = 'default', number }) {

@@ -1,4 +1,5 @@
 import React, { useMemo, useRef, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { ArrowDown, ArrowUp, Check, CircleHelp, Copy, FileDown, FileText, ListChecks, Mail, MessageCircleQuestion, Search, ShieldCheck } from 'lucide-react'
 import { RequirementCard, SectionHeading, OriginalRequestCard, QuestionCard, Checklist, Reveal, Footer } from './Ui'
 import { estimateProjectComplexity } from '../utils/complexity'
@@ -91,7 +92,16 @@ function RequirementSection({ title, eyebrow, detail, icon, tone, items, empty }
   return <Reveal className={`result-block tone-${tone}`}><SectionHeading eyebrow={eyebrow} title={title} detail={detail} icon={Icon} tone={tone}/><div className={`requirement-group ${tone}`}><div className="requirement-list">{items.length ? items.map((item,i)=><RequirementCard key={item.title} item={item} tone={tone} index={i}/>) : <p className="group-empty">{empty || 'No items identified.'}</p>}</div></div></Reveal>
 }
 
-export default function Results({ data }) {
+function ProjectSaveStatus({ state, onRetry }) {
+  if (!state) return null
+  return <div className="save-project-action">
+    {state.status === 'saving' && <span role="status">Saving project automatically…</span>}
+    {state.status === 'saved' && <span role="status"><Check size={14}/> Project saved. <Link to={`/projects/${state.project.id}`}>Open project</Link></span>}
+    {state.status === 'error' && <><span className="save-project-error" role="alert">{state.message}</span><button type="button" className="utility-button" onClick={onRetry}>Retry save</button></>}
+  </div>
+}
+
+export default function Results({ data, saveState, onRetrySave }) {
   const [brief,setBrief]=useState(data.brief)
   const [searchQuery,setSearchQuery]=useState('')
   const [copiedBrief,setCopiedBrief]=useState(false)
@@ -102,13 +112,14 @@ export default function Results({ data }) {
   const syncBriefScroll=event=>{if(briefHighlightRef.current)briefHighlightRef.current.scrollTop=event.currentTarget.scrollTop}
   return <div className="results-wrap">
     <div className="results-head"><div className="results-index">ANALYSIS FILE <span>BR–01</span></div><h2>Here’s the shape<br/><em>of the work.</em></h2><p>A source-grounded view of what’s agreed, open, and still unknown.</p></div>
+    <ProjectSaveStatus state={saveState} onRetry={onRetrySave} />
     <Reveal className="result-block source-block"><div className="step-label"><span>01</span> SOURCE</div><OriginalRequestCard request={data.original_request}/></Reveal>
     <Reveal className="result-block complexity-block"><div className="complexity-card"><div className="complexity-copy"><div className="complexity-eyebrow">EFFORT SNAPSHOT</div><h2>Project complexity</h2><p>{complexity.explanation}</p></div><div className="complexity-score" aria-label={`${complexity.level}, ${complexity.score} percent`}><strong>{complexity.score}<span>%</span></strong><span className="complexity-level">{complexity.level}</span></div></div></Reveal>
     <RequirementSection title="Confirmed" eyebrow="02 / EXPLICIT" detail="Directly stated. Supported by the client’s words." icon={Check} tone="confirmed" items={data.confirmed}/>
     <RequirementSection title="Unclear" eyebrow="03 / NEEDS A DECISION" detail="There’s a clue in the request, but a detail is unresolved." icon={CircleHelp} tone="unclear" items={data.unclear}/>
     <RequirementSection title="Missing" eyebrow="04 / NOT IN THE REQUEST" detail="These decisions were not included, so they stay open." icon={ShieldCheck} tone="missing" items={data.missing}/>
     <Reveal className="result-block tone-questions"><div className="section-tools"><SectionHeading eyebrow="05 / CONTINUE THE CONVERSATION" title="Questions to take back" detail="Resolve the edges before they become rework." icon={MessageCircleQuestion} tone="questions"/><div className="question-actions">{data.questions.length>0&&<><CopyQuestions questions={data.questions}/><EmailQuestions questions={data.questions}/></>}</div></div>{data.questions.length?<div className="questions-grid">{data.questions.map((q,i)=><QuestionCard key={q} question={q} index={i}/>)}</div>:<p className="empty-result">No clarification questions for this request.</p>}</Reveal>
-    <Reveal className="result-block tone-brief"><div className="brief-panel"><div className="brief-panel-head"><SectionHeading eyebrow="06 / READY TO SHARE" title="Project brief" detail="Confirmed details only. Open decisions stay visible." icon={FileText} tone="brief"/><div className="brief-actions"><button className="utility-button" onClick={copyBrief}>{copiedBrief?<Check size={14}/>:<Copy size={14}/>} {copiedBrief?'Copied':'Copy brief'}</button><button className="utility-button" onClick={()=>exportBriefPdf(data,brief)}><FileDown size={14}/> Export PDF</button></div></div><div className="brief-meta"><span><span className="meta-indicator"/> EDITABLE DOCUMENT</span><span>Unsaved session</span></div><BriefSearch brief={brief} query={searchQuery} setQuery={setSearchQuery} editorRef={briefEditorRef} highlightRef={briefHighlightRef}/><div className={`brief-editor-wrap ${searchQuery?'is-searching':''}`}><div className="brief-highlight-layer" ref={briefHighlightRef} aria-hidden="true"><HighlightedText text={brief} query={searchQuery}/></div><textarea ref={briefEditorRef} className="brief-editor" value={brief} onChange={e=>setBrief(e.target.value)} onScroll={syncBriefScroll} aria-label="Editable project brief" spellCheck="false"/></div><div className="brief-footer"><span><ShieldCheck size={13}/> Unknowns are marked “To be confirmed”</span><span>{brief.length} characters</span></div></div></Reveal>
+    <Reveal className="result-block tone-brief"><div className="brief-panel"><div className="brief-panel-head"><SectionHeading eyebrow="06 / READY TO SHARE" title="Project brief" detail="Confirmed details only. Open decisions stay visible." icon={FileText} tone="brief"/><div className="brief-actions"><button className="utility-button" onClick={copyBrief}>{copiedBrief?<Check size={14}/>:<Copy size={14}/>} {copiedBrief?'Copied':'Copy brief'}</button><button className="utility-button" onClick={()=>exportBriefPdf(data,brief)}><FileDown size={14}/> Export PDF</button></div></div><div className="brief-meta"><span><span className="meta-indicator"/> EDITABLE DOCUMENT</span><span>{saveState?.status === 'saved' ? 'Saved snapshot · edits stay local' : 'Session edits'}</span></div><BriefSearch brief={brief} query={searchQuery} setQuery={setSearchQuery} editorRef={briefEditorRef} highlightRef={briefHighlightRef}/><div className={`brief-editor-wrap ${searchQuery?'is-searching':''}`}><div className="brief-highlight-layer" ref={briefHighlightRef} aria-hidden="true"><HighlightedText text={brief} query={searchQuery}/></div><textarea ref={briefEditorRef} className="brief-editor" value={brief} onChange={e=>setBrief(e.target.value)} onScroll={syncBriefScroll} aria-label="Editable project brief" spellCheck="false"/></div><div className="brief-footer"><span><ShieldCheck size={13}/> Unknowns are marked “To be confirmed”</span><span>{brief.length} characters</span></div></div></Reveal>
     <Reveal className="result-block tone-checklist"><SectionHeading eyebrow="07 / SCOPE SNAPSHOT" title="Deliverables checklist" detail="A shared starting point for agreeing what’s included." icon={ListChecks} tone="checklist"/>{data.checklist.length?<Checklist items={data.checklist}/>:<p className="empty-result">Deliverables remain to be confirmed.</p>}</Reveal>
     <Footer/>
   </div>
